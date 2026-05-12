@@ -1,3 +1,5 @@
+import signal
+import sys
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 from telegram.ext import Application, CommandHandler, ContextTypes
 import asyncio
@@ -29,8 +31,18 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 def main():
     application = Application.builder().token(BOT_TOKEN).build()
     application.add_handler(CommandHandler("start", start))
-    print("Bot started polling...")
-    application.run_polling()
+
+    # Graceful shutdown
+    def shutdown(sig, frame):
+        print("Shutting down...")
+        application.stop()
+        sys.exit(0)
+    signal.signal(signal.SIGTERM, shutdown)
+    signal.signal(signal.SIGINT, shutdown)
+
+    print("Bot starting...")
+    # 👇 YEH LINE ADD KARO – conflict fix
+    application.run_polling(drop_pending_updates=True)
 
 if __name__ == "__main__":
     main()
